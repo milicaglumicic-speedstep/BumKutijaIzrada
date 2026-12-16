@@ -107,6 +107,24 @@
     <!-- ZAJEDNIČKE MERE ZA TAB 1 I TAB 2 -->
     <div id="shared-inputs" class="form-group" style="background:#f9f9f9; padding: 15px; border-radius: 8px; border: 1px solid #eee;">
         <div>
+            <label>Tip bočnih stranica</label>
+            <select id="rezimStranica" onchange="proveriRezimStranica()">
+                <option value="ukrasi" selected>Ukrasi / Poruke (do 0,3 cm)</option>
+                <option value="slatkisi">Slatkiši (okvir iznad slatkiša)</option>
+            </select>
+        </div>
+        <div id="slatkisPreset-group" style="display: none; min-width: 230px;">
+            <label>🍫 Izaberi slatkiš i veličinu</label>
+            <select id="slatkisPreset" onchange="primeniSlatkisPreset()">
+                <option value="kinder_mala">Kinder — Mala (3×/str + ~100g)</option>
+                <option value="kinder_velika">Kinder — Velika (4×/str + 150–200g)</option>
+                <option value="bueno_mala">Kinder Bueno — Mala (2×/str + ~100g)</option>
+                <option value="bueno_velika">Kinder Bueno — Velika (3×/str + 150–200g)</option>
+                <option value="okrugli_mala">Okrugli (Ferrero/Raffaello) — Mala (4×/str + ~100g)</option>
+                <option value="okrugli_velika">Okrugli (Ferrero/Raffaello) — Velika (4×/str + 150–200g)</option>
+            </select>
+        </div>
+        <div>
             <label>Čep - Širina (cm)</label>
             <input type="number" id="cepW" value="10.5" step="0.1">
         </div>
@@ -129,6 +147,14 @@
         <div>
             <label>Debljina stranice (cm)</label>
             <input type="number" id="debljina" value="0.2" step="0.1">
+        </div>
+        <div id="slatkisH-group" style="display: none;">
+            <label>Visina slatkiša (cm)</label>
+            <input type="number" id="slatkisH" value="9" step="0.1">
+        </div>
+        <div id="cenaPunjenja-group" style="display: none;">
+            <label>💰 Cena slatkog punjenja / kutija (RSD)</label>
+            <input type="number" id="cenaPunjenja" value="650" step="10" min="0">
         </div>
         <div id="leptirW-group" style="display: none;">
             <label>Leptir - Širina/Dužina (cm)</label>
@@ -564,6 +590,34 @@ window.tabaciCache = {};
 window.kompozitniStancCache = {};
 window.multiStancPages = [];
 
+// PRESETI ZA SLATKIŠE (Okvir za kocke uvek ide IZNAD slatkiša + 0.2 cm luft)
+const SLATKIS_PRESETI = {
+    kinder_mala: {
+        naziv: 'Kinder — Mala (3× po strani + ~100g unutra)',
+        cepW: 8.5, cepL: 6.5, cepH: 9.2, deb: 1.2, slatkisH: 9.0, cenaPunjenja: 650
+    },
+    kinder_velika: {
+        naziv: 'Kinder — Velika (4× po strani + 150–200g unutra)',
+        cepW: 10.6, cepL: 8.6, cepH: 9.2, deb: 1.2, slatkisH: 9.0, cenaPunjenja: 1050
+    },
+    bueno_mala: {
+        naziv: 'Kinder Bueno — Mala (2× dupla po strani bez lufta + ~100g mini)',
+        cepW: 6.5, cepL: 6.5, cepH: 15.2, deb: 2.0, slatkisH: 15.0, cenaPunjenja: 1250
+    },
+    bueno_velika: {
+        naziv: 'Kinder Bueno — Velika (3× dupla po strani bez lufta + 150–200g mini)',
+        cepW: 9.6, cepL: 9.6, cepH: 15.2, deb: 2.0, slatkisH: 15.0, cenaPunjenja: 1850
+    },
+    okrugli_mala: {
+        naziv: 'Okrugli (Ferrero/Raffaello/Mon Chéri) — Mala (4× po strani + ~100g)',
+        cepW: 7.5, cepL: 7.5, cepH: 8.2, deb: 3.5, slatkisH: 8.0, cenaPunjenja: 1350
+    },
+    okrugli_velika: {
+        naziv: 'Okrugli (Ferrero/Raffaello/Mon Chéri) — Velika (4× po strani + 150–200g)',
+        cepW: 9.5, cepL: 9.5, cepH: 8.2, deb: 3.5, slatkisH: 8.0, cenaPunjenja: 1800
+    }
+};
+
 function f(num) {
     return Number(num.toFixed(1)).toString().replace('.', ',');
 }
@@ -602,6 +656,40 @@ function proveriTipSadrzaja() {
     } else {
         leptirWGroup.style.display = 'none';
         leptirHGroup.style.display = 'none';
+    }
+}
+
+function primeniSlatkisPreset() {
+    let key = document.getElementById('slatkisPreset').value;
+    let p = SLATKIS_PRESETI[key];
+    if (!p) return;
+
+    document.getElementById('cepW').value = p.cepW;
+    document.getElementById('cepL').value = p.cepL;
+    document.getElementById('cepH').value = p.cepH;
+    document.getElementById('debljina').value = p.deb;
+    document.getElementById('slatkisH').value = p.slatkisH;
+    document.getElementById('cenaPunjenja').value = p.cenaPunjenja;
+
+    generisiSablone();
+}
+
+function proveriRezimStranica() {
+    let rezim = document.getElementById('rezimStranica').value;
+    let isSlatkisi = (rezim === 'slatkisi');
+
+    document.getElementById('slatkisPreset-group').style.display = isSlatkisi ? 'block' : 'none';
+    document.getElementById('slatkisH-group').style.display = isSlatkisi ? 'block' : 'none';
+    document.getElementById('cenaPunjenja-group').style.display = isSlatkisi ? 'block' : 'none';
+
+    if (isSlatkisi) {
+        primeniSlatkisPreset();
+    } else {
+        document.getElementById('cepW').value = '10.5';
+        document.getElementById('cepL').value = '8.5';
+        document.getElementById('cepH').value = '7';
+        document.getElementById('debljina').value = '0.2';
+        generisiSablone();
     }
 }
 
@@ -719,8 +807,8 @@ function dodajRedStancKutije() {
     list.appendChild(div);
 }
 
-// CENTRALNA LOGIKA ZA ČEP I BAZU KUTIJE
-function izracunajDimenzijeKutije(cepW, cepL, cepH, deb, tip, customLW, customLH) {
+// CENTRALNA LOGIKA ZA ČEP I BAZU KUTIJE (REŽIM UKRASI + REŽIM SLATKIŠI)
+function izracunajDimenzijeKutije(cepW, cepL, cepH, deb, tip, customLW, customLH, rezimStranica = 'ukrasi', slatkisH = 0) {
     let lW = customLW !== undefined ? customLW : (parseFloat(document.getElementById('leptirW')?.value) || 13.5);
     let lH = customLH !== undefined ? customLH : (parseFloat(document.getElementById('leptirH')?.value) || 11.0);
 
@@ -729,56 +817,88 @@ function izracunajDimenzijeKutije(cepW, cepL, cepH, deb, tip, customLW, customLH
     let finalCepH = cepH;
     let boxW, boxL, boxH;
 
-    if (tip === 'kocke') {
-        finalCepW = Math.max(cepW, 10.5);
-        finalCepL = Math.max(cepL, 5.5);
-        finalCepH = cepH;
+    if (rezimStranica === 'slatkisi') {
+        // Okvir za kocke ide IZNAD slatkiša (čep min = visina slatkiša + 0.2 cm luft)
+        let minVisinaCepa = Math.max(cepH, slatkisH > 0 ? Number((slatkisH + 0.2).toFixed(1)) : 0);
 
-        boxW = finalCepW + (2 * deb);
-        boxL = finalCepL + (2 * deb);
-        boxH = finalCepH + 3.0;
-    } 
-    else if (tip === 'leptiri') {
-        finalCepW = Math.max(cepW, lW);
-        finalCepL = Math.max(cepL, lW);
-        finalCepH = Math.max(cepH, lH);
+        if (tip === 'kocke') {
+            finalCepW = cepW;
+            finalCepL = cepL;
+            finalCepH = minVisinaCepa;
 
-        boxW = finalCepW + (0.5 * 2) + (2 * deb);
-        boxL = finalCepL + (0.5 * 2) + (2 * deb);
-        boxH = finalCepH + 0.5;
-    } 
-    else if (tip === 'oba') {
-        let cepZaKockeW = Math.max(cepW, 10.5);
-        let cepZaKockeL = Math.max(cepL, 5.5);
+            boxW = Math.max(10.5 + 0.4, finalCepW + (2 * deb));
+            boxL = Math.max(5.5 + 0.4, finalCepL + (2 * deb));
+            boxH = finalCepH + 3.0;
+        }
+        else if (tip === 'leptiri') {
+            finalCepW = Math.max(cepW, lW);
+            finalCepL = Math.max(cepL, lW);
+            finalCepH = Math.max(minVisinaCepa, lH);
 
-        let cepZaLeptireW = Math.max(cepW, lW);
-        let cepZaLeptireL = Math.max(cepL, lW);
+            boxW = finalCepW + (0.5 * 2) + (2 * deb);
+            boxL = finalCepL + (0.5 * 2) + (2 * deb);
+            boxH = finalCepH + 0.5;
+        }
+        else if (tip === 'oba') {
+            finalCepW = Math.max(cepW, lW);
+            finalCepL = Math.max(cepL, lW);
+            finalCepH = Math.max(minVisinaCepa, lH);
 
-        finalCepW = Math.max(cepZaKockeW, cepZaLeptireW);
-        finalCepL = Math.max(cepZaKockeL, cepZaLeptireL);
-        finalCepH = Math.max(cepH, lH);
+            boxW = Math.max(10.5 + 0.4, finalCepW + (0.5 * 2) + (2 * deb));
+            boxL = Math.max(5.5 + 0.4, finalCepL + (0.5 * 2) + (2 * deb));
+            boxH = finalCepH + 3.0;
+        }
+    } else {
+        // Originalna logika za ukrase / poruke (do 0.3 cm)
+        if (tip === 'kocke') {
+            finalCepW = Math.max(cepW, 10.5);
+            finalCepL = Math.max(cepL, 5.5);
+            finalCepH = cepH;
 
-        let wK = finalCepW + (2 * deb);
-        let lK = finalCepL + (2 * deb);
-        let hK = finalCepH + 3.0;
+            boxW = finalCepW + (2 * deb);
+            boxL = finalCepL + (2 * deb);
+            boxH = finalCepH + 3.0;
+        } 
+        else if (tip === 'leptiri') {
+            finalCepW = Math.max(cepW, lW);
+            finalCepL = Math.max(cepL, lW);
+            finalCepH = Math.max(cepH, lH);
 
-        let wL = finalCepW + (0.5 * 2) + (2 * deb);
-        let lL = finalCepL + (0.5 * 2) + (2 * deb);
-        let hL = finalCepH + 0.5;
+            boxW = finalCepW + (0.5 * 2) + (2 * deb);
+            boxL = finalCepL + (0.5 * 2) + (2 * deb);
+            boxH = finalCepH + 0.5;
+        } 
+        else if (tip === 'oba') {
+            let cepZaKockeW = Math.max(cepW, 10.5);
+            let cepZaKockeL = Math.max(cepL, 5.5);
+            let cepZaLeptireW = Math.max(cepW, lW);
+            let cepZaLeptireL = Math.max(cepL, lW);
 
-        boxW = Math.max(wK, wL);
-        boxL = Math.max(lK, lL);
-        boxH = Math.max(hK, hL);
+            finalCepW = Math.max(cepZaKockeW, cepZaLeptireW);
+            finalCepL = Math.max(cepZaKockeL, cepZaLeptireL);
+            finalCepH = Math.max(cepH, lH);
+
+            let wK = finalCepW + (2 * deb);
+            let lK = finalCepL + (2 * deb);
+            let hK = finalCepH + 3.0;
+
+            let wL = finalCepW + (0.5 * 2) + (2 * deb);
+            let lL = finalCepL + (0.5 * 2) + (2 * deb);
+            let hL = finalCepH + 0.5;
+
+            boxW = Math.max(wK, wL);
+            boxL = Math.max(lK, lL);
+            boxH = Math.max(hK, hL);
+        }
     }
 
     let okvirCepaZid = (tip === 'leptiri' || tip === 'oba') ? 5.0 : 3.0;
 
     return {
-        boxW: boxW, boxL: boxL, boxH: boxH,
+        boxW, boxL, boxH,
         pokW: boxW + 0.4, pokL: boxL + 0.4, pokH: 3.0,
         cepW: finalCepW, cepL: finalCepL, cepH: finalCepH,
-        okvirCepaZid: okvirCepaZid,
-        tip: tip
+        okvirCepaZid, tip, rezimStranica
     };
 }
 
@@ -788,19 +908,20 @@ function dobijMereZaTip(tipOverride) {
     let cepH = parseFloat(document.getElementById('cepH').value);
     let deb = parseFloat(document.getElementById('debljina').value);
     let tip = tipOverride || document.getElementById('tip').value;
-    return izracunajDimenzijeKutije(cepW, cepL, cepH, deb, tip);
+    let rezim = document.getElementById('rezimStranica')?.value || 'ukrasi';
+    let slatkisH = parseFloat(document.getElementById('slatkisH')?.value) || 0;
+    return izracunajDimenzijeKutije(cepW, cepL, cepH, deb, tip, undefined, undefined, rezim, slatkisH);
 }
 
 // =========================================================================
 // POMOĆNA FUNKCIJA ZA KUKICU SA OTVORENOM VODILJOM ŠIRINE 2 MM (0.20 CM)
-// ISTA MALA RUPA (r = 0.18 cm / prečnik 3.6 mm) + VODILJA ŠIRINE 2.0 MM
 // =========================================================================
 function napraviKukicuSaVodiljom2mm(xFold, side, cy, r, vodiljaW) {
     let distCenter = 0.50;
     let cx = xFold + side * distCenter;
 
-    let xOut = cx + side * r;               // 0.68 cm od biga
-    let xIn  = xOut - side * vodiljaW;      // 0.48 cm od biga (širina vodilje = 0.20 cm = 2 mm)
+    let xOut = cx + side * r;
+    let xIn  = xOut - side * vodiljaW;
 
     let yBottomOut = 9.0 + Math.abs(xOut - xFold);
     let yBottomIn  = 9.0 + Math.abs(xIn - xFold);
@@ -844,12 +965,11 @@ function napraviKukicuSaVodiljom2mm(xFold, side, cy, r, vodiljaW) {
 
 // =========================================================================
 // GENERATOR VEKTORSKE GEOMETRIJE (ZA EKRAN, NESTING I 1:1 ŠTAMPARSKI PDF)
-// PODRŽAVA DUPLI BIG (folds za Debljinu 1 i extraFolds za Debljinu 2)
 // =========================================================================
 function dobijGeometrijuSablona(shapeType, p) {
     let cuts = [];
-    let folds = [];       // Plavi big (Debljina 1 - Prva)
-    let extraFolds = [];  // Ljubičasti big (Debljina 2 >= Prva + Sigurnosni razmak)
+    let folds = [];
+    let extraFolds = [];
     let bbW = 0, bbH = 0;
 
     if (shapeType === 'baza') {
@@ -874,21 +994,16 @@ function dobijGeometrijuSablona(shapeType, p) {
         let maxD = (extraDeltas && extraDeltas.length > 0) ? Math.max(...extraDeltas) : 0;
 
         cuts.push([[0,0], [bbW,0], [bbW,bbH], [0,bbH], [0,0]]);
-        // 4 ugaona horizontalna reza produžena do unutrašnjeg biga (h + maxD) da se jezičci lako saviju za obe debljine
         cuts.push([[0,h],[h+maxD,h]], [[h+w-maxD,h],[bbW,h]], [[0,h+l],[h+maxD,h+l]], [[h+w-maxD,h+l],[bbW,h+l]]);
-        // Osnovni plavi bigovi (Debljina 1)
         folds.push([[h,0],[h,bbH]], [[h+w,0],[h+w,bbH]], [[h,h],[h+w,h]], [[h,h+l],[h+w,h+l]]);
 
-        // Dodatni ljubičasti big za Debljinu 2 (udaljen za d = d2 - d1 >= Sigurnosni razmak)
         if (extraDeltas && extraDeltas.length > 0) {
             extraDeltas.forEach(d => {
                 if (d > 0.01 && 2*d < w && 2*d < l) {
-                    // Unutrašnji bigovi oko centralne ploče čepa (pomereni ka unutra za d)
                     extraFolds.push([[h+d, 0], [h+d, bbH]]);
                     extraFolds.push([[h+w-d, 0], [h+w-d, bbH]]);
                     extraFolds.push([[0, h+d], [bbW, h+d]]);
                     extraFolds.push([[0, h+l-d], [bbW, h+l-d]]);
-                    // Kompenzacioni bigovi na spoljnim rubovima (da visina čepa ostane ista h)
                     extraFolds.push([[d, h], [d, h+l]]);
                     extraFolds.push([[bbW-d, h], [bbW-d, h+l]]);
                     extraFolds.push([[h, d], [h+w, d]]);
@@ -905,7 +1020,6 @@ function dobijGeometrijuSablona(shapeType, p) {
         cuts.push([[p1,hZid],[p1,bbH]], [[p2,hZid],[p2,bbH]], [[p3,hZid],[p3,bbH]], [[p4,hZid],[p4,bbH]]);
         folds.push([[0,hZid],[bbW,hZid]], [[p1,0],[p1,hZid]], [[p2,0],[p2,hZid]], [[p3,0],[p3,hZid]], [[p4,0],[p4,hZid]]);
 
-        // Dodatni poprečni bigovi i zarezi na donjoj klapni od 10mm za Debljinu 2
         if (extraVariants && extraVariants.length > 0) {
             extraVariants.forEach(ev => {
                 let q1 = ev.w, q2 = ev.w + ev.l, q3 = 2*ev.w + ev.l, q4 = 2*ev.w + 2*ev.l;
@@ -929,7 +1043,6 @@ function dobijGeometrijuSablona(shapeType, p) {
             [17,15], [12,10], [7,15], [6,14], [6,11], [7,10], [6,9], [5,10], [0,10], [0,5]
         ]);
 
-        // KUKICE SA VODILJOM ŠIRINE TAČNO 2 MM (0.20 CM) I ISTOM MALOM RUPOM (r = 0.18 CM):
         cuts.push(napraviKukicuSaVodiljom2mm(6.0, -1, 7.50, 0.18, 0.20));
         cuts.push(napraviKukicuSaVodiljom2mm(6.0, +1, 7.50, 0.18, 0.20));
         cuts.push(napraviKukicuSaVodiljom2mm(18.0, -1, 7.50, 0.18, 0.20));
@@ -952,7 +1065,7 @@ function transformisiTacku(pt, xOff, yOff, rotated, origH) {
 }
 
 // =========================================================================
-// EKSPORT U 1:1 VEKTORSKI PDF I SVG ZA ŠTAMPARIJU (POJEDINAČNI I KOMPOZITNI ŠTANC)
+// EKSPORT U 1:1 VEKTORSKI PDF I SVG ZA ŠTAMPARIJU
 // =========================================================================
 function nacrtajJedanOblikUPDF(doc, shapeType, params, xOffMm, yOffMm, labelText = "") {
     let geom = dobijGeometrijuSablona(shapeType, params);
@@ -963,7 +1076,6 @@ function nacrtajJedanOblikUPDF(doc, shapeType, params, xOffMm, yOffMm, labelText
         doc.text(`${labelText} (${f(geom.bbW*10)}x${f(geom.bbH*10)} mm)`, xOffMm, yOffMm - 1.5);
     }
 
-    // 1. Crvene linije reza (štanc nož)
     doc.setDrawColor(220, 0, 0);
     doc.setLineWidth(0.25);
     doc.setLineDashPattern([], 0);
@@ -976,7 +1088,6 @@ function nacrtajJedanOblikUPDF(doc, shapeType, params, xOffMm, yOffMm, labelText
         }
     });
 
-    // 2. Plave isprekidane linije osnovnog bigovanja (Debljina 1)
     doc.setDrawColor(0, 80, 220);
     doc.setLineWidth(0.25);
     doc.setLineDashPattern([2, 2], 0);
@@ -987,7 +1098,6 @@ function nacrtajJedanOblikUPDF(doc, shapeType, params, xOffMm, yOffMm, labelText
         );
     });
 
-    // 3. Ljubičaste linije drugog biga (Debljina 2 >= Prva + Sigurnosni razmak)
     if (geom.extraFolds && geom.extraFolds.length > 0) {
         doc.setDrawColor(142, 68, 173);
         doc.setLineWidth(0.25);
@@ -1370,6 +1480,17 @@ function generisiSablone() {
     window.sabloniCache = {};
     let m = dobijMereZaTip();
     let html = "";
+
+    if (m.rezimStranica === 'slatkisi') {
+        let pKey = document.getElementById('slatkisPreset')?.value;
+        let pNaziv = SLATKIS_PRESETI[pKey]?.naziv || 'Slatkiši';
+        let cenaPunjenja = parseFloat(document.getElementById('cenaPunjenja')?.value) || 0;
+        html += `<div class="summary-banner" style="margin-bottom:15px;">
+            <strong>🍫 Aktivni režim: ${pNaziv}</strong><br>
+            Spoljna baza: <strong>${f(m.boxW)} × ${f(m.boxL)} × ${f(m.boxH)} cm</strong> (okvir 3 cm iznad slatkiša) |
+            Cena slatkog punjenja: <strong>${cenaPunjenja} RSD / kutija</strong>
+        </div>`;
+    }
     
     html += generisiSVG("baza", "1. Spoljna Kutija / Baza", m.boxW, m.boxL, m.boxH, 'baza', '1_Spoljna_Baza');
     html += generisiSVG("poklopac", "2. Spoljni Poklopac (Zazor +4mm)", m.pokW, m.pokL, m.pokH, 'poklopac', '2_Spoljni_Poklopac');
@@ -1388,7 +1509,7 @@ function generisiSablone() {
 // =========================================================================
 // TRUE-SHAPE (POLIGONALNI) RASTER ALGORITAM ZA UKLAPANJE PRAVIH ŠABLONA
 // =========================================================================
-const GRID_SCALE = 2; // 0.5 cm (5 mm) rezolucija mreže
+const GRID_SCALE = 2;
 
 function izracunajTacnuPovrsinuCm2(shapeType, params) {
     let geom = dobijGeometrijuSablona(shapeType, params);
@@ -1426,9 +1547,6 @@ function kreirajMaskuOblika(shapeType, params, rotated) {
             }
         }
     } 
-    else if (shapeType === 'cep') {
-        // Pun pravougaonik/kvadrat
-    }
     else if (shapeType === 'popup') {
         for (let r = 0; r < gh; r++) {
             for (let c = 0; c < gw; c++) {
@@ -1743,10 +1861,24 @@ function generisiMaterijal() {
         totalCost += opt2.cost;
         html += renderOptimalBins(opt2, `Materijal: ${boja2Ime}`, "rgba(235, 245, 251, 0.85)", "tab2_b2");
     }
-    
-    html = `<div class="summary-banner">
-              <h2 style="margin:0;">💰 Ukupan trošak kartona za ${num} kutija: ${totalCost} RSD</h2>
-            </div>` + html;
+
+    let cenaPunjenjaPoKutiji = (m.rezimStranica === 'slatkisi') ? (parseFloat(document.getElementById('cenaPunjenja')?.value) || 0) : 0;
+    let ukupanTrosakPunjenja = cenaPunjenjaPoKutiji * num;
+    let sveUkupno = totalCost + ukupanTrosakPunjenja;
+
+    if (m.rezimStranica === 'slatkisi') {
+        html = `<div class="summary-banner">
+                  <h2 style="margin:0;">💰 Ukupan trošak za ${num} kutija: ${sveUkupno} RSD</h2>
+                  <div style="margin-top:6px; font-size:14px; color:#196f3d;">
+                      📄 Karton: <strong>${totalCost} RSD</strong> &nbsp;|&nbsp;
+                      🍫 Slatko punjenje: <strong>${ukupanTrosakPunjenja} RSD</strong> (${cenaPunjenjaPoKutiji} RSD × ${num})
+                  </div>
+                </div>` + html;
+    } else {
+        html = `<div class="summary-banner">
+                  <h2 style="margin:0;">💰 Ukupan trošak kartona za ${num} kutija: ${totalCost} RSD</h2>
+                </div>` + html;
+    }
             
     document.getElementById('results-materijal').innerHTML = html;
 }
@@ -1820,7 +1952,7 @@ function generisiMiksMaterijal() {
     document.getElementById('results-miks').innerHTML = html;
 }
 
-// --- TAB 4: POP-UP KOCKE (25 x 15 cm SA KUKICAMA I VODILJOM ŠIRINE 2 MM) ---
+// --- TAB 4: POP-UP KOCKE (25 x 15 cm) ---
 function generisiPopUpSablonSVG(customKey = 'popup_kocka', customTitle = 'Šablon: Pop-Up Kocka (25 x 15 cm / 250 x 150 mm) — Rupa Ø3,6mm + Vodilja 2mm') {
     window.sabloniCache[customKey] = { shapeType: 'popup', params: {}, cleanFileName: 'PopUp_Kocka_25x15cm_Vodilja2mm', title: customTitle };
 
@@ -1901,9 +2033,8 @@ function generisiPopUpTab() {
 }
 
 // =========================================================================
-// TAB 5: ANALIZA VIŠE OSTATAKA PAPIRA + IZMEŠANE KOMBINACIJE (STD + VEL)
+// TAB 5: ANALIZA VIŠE OSTATAKA PAPIRA + IZMEŠANE KOMBINACIJE
 // =========================================================================
-
 function spakujNaJedanTabak(items, binW, binH) {
     let strategies = [
         { colMajor: false, forceFirstRot: null, sortMode: 'area' },
@@ -2651,8 +2782,7 @@ function analizirajOstatakPapira() {
 }
 
 // =========================================================================
-// TAB 6: ULTIMATIVNI ŠTANC PDF GENERATOR — 2 VELIČINE KUTIJE × 2 DEBLJINE STRANICA
-// (DRUGA DEBLJINA >= PRVA DEBLJINA + SIGURNOSNI RAZMAK)
+// TAB 6: ULTIMATIVNI ŠTANC PDF GENERATOR — 2 VELIČINE KUTIJE × 2 DEBLJINE
 // =========================================================================
 function izracunajMereZaStancRed(mode, w, l, h, deb, tip) {
     let okvZid = (tip === 'leptiri' || tip === 'oba') ? 5.0 : 3.0;
@@ -2761,12 +2891,10 @@ function generisiKompozitniStancPoTipuSVG(compKey, naslov, cleanFileName, itemsL
             svg += `<path d="${d}" class="cut" style="fill:${pIdx===0 ? fillCol : 'none'};" />`;
         });
 
-        // Big 1 (Plavi - Prva debljina)
         g.folds.forEach(seg => {
             svg += `<line x1="${(it.x + seg[0][0]).toFixed(2)}" y1="${(it.y + seg[0][1]).toFixed(2)}" x2="${(it.x + seg[1][0]).toFixed(2)}" y2="${(it.y + seg[1][1]).toFixed(2)}" class="fold" />`;
         });
 
-        // Big 2 (Ljubičasti - Druga debljina >= Prva + Sigurnosni razmak)
         if (g.extraFolds && g.extraFolds.length > 0) {
             g.extraFolds.forEach(seg => {
                 svg += `<line x1="${(it.x + seg[0][0]).toFixed(2)}" y1="${(it.y + seg[0][1]).toFixed(2)}" x2="${(it.x + seg[1][0]).toFixed(2)}" y2="${(it.y + seg[1][1]).toFixed(2)}" class="extra-fold" />`;
@@ -2795,7 +2923,6 @@ function generisiKompozitniStancPoTipuSVG(compKey, naslov, cleanFileName, itemsL
 }
 
 function generisiStancVišeKutija() {
-    // 1. Prvo usklađujemo Debljinu 2 tako da mora biti >= Debljina 1 + Sigurnosni razmak
     uskladiDebljineSaRazmakom();
 
     window.multiStancPages = [];
@@ -2849,7 +2976,6 @@ function generisiStancVišeKutija() {
     if (multiMode === 'po_tipu_2biga' || multiMode === 'po_tipu_svi_posebno') {
         let pageNum = 0;
 
-        // 1. ŠTANC PO TIPU: BAZE
         pageNum++;
         let bazeItems = boxesData.map(b => ({
             shapeType: 'baza',
@@ -2869,7 +2995,6 @@ function generisiStancVišeKutija() {
         );
         window.multiStancPages.push({ type: 'composite', key: kStancBaze });
 
-        // 2. ŠTANC PO TIPU: POKLOPCI
         pageNum++;
         let poklopciItems = boxesData.map(b => ({
             shapeType: 'poklopac',
@@ -2889,7 +3014,6 @@ function generisiStancVišeKutija() {
         );
         window.multiStancPages.push({ type: 'composite', key: kStancPok });
 
-        // 3. ŠTANC PO TIPU: UNUTRAŠNJI ČEPOVI (Sa duplim bigom na razmaku >= Sigurnosni razmak ILI 4 čepa posebno)
         pageNum++;
         let cepoviItems = [];
         if (multiMode === 'po_tipu_2biga') {
@@ -2932,7 +3056,6 @@ function generisiStancVišeKutija() {
         );
         window.multiStancPages.push({ type: 'composite', key: kStancCepovi });
 
-        // 4. ŠTANC PO TIPU: OKVIRI ČEPA (Sa duplim bigom za 2 debljine stranica)
         pageNum++;
         let okviriCepaItems = [];
         if (multiMode === 'po_tipu_2biga') {
@@ -2975,7 +3098,6 @@ function generisiStancVišeKutija() {
         );
         window.multiStancPages.push({ type: 'composite', key: kStancOkvCepa });
 
-        // 5. ŠTANC PO TIPU: OKVIR ZA KOCKE
         if (trebaOkvirKocke) {
             pageNum++;
             let kStancOkvKocki = `ult_stanc_${pageNum}_okvir_kocki`;
@@ -2996,7 +3118,6 @@ function generisiStancVišeKutija() {
             window.multiStancPages.push({ type: 'composite', key: kStancOkvKocki });
         }
 
-        // 6. ŠTANC PO TIPU: POP-UP KOCKA (25 x 15 cm sa rupom Ø3,6 mm i vodiljom 2 mm)
         pageNum++;
         let kStancPopUp = `ult_stanc_${pageNum}_popup_kocka`;
         html += generisiPopUpSablonSVG(
@@ -3005,7 +3126,6 @@ function generisiStancVišeKutija() {
         );
         window.multiStancPages.push({ type: 'single', key: kStancPopUp });
 
-        // 7. ŠTANC PO TIPU: DEKORATIVNI BOČNI KVADRATI
         pageNum++;
         let kvadratiItems = [];
         boxesData.forEach(b => {
@@ -3144,6 +3264,7 @@ function eksportujMultiStancPDF() {
 
 window.onload = function() {
     proveriTipSadrzaja();
+    proveriRezimStranica();
     uskladiDebljineSaRazmakom();
     generisiSablone();
 };
